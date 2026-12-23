@@ -8,8 +8,36 @@ import {
 
 export function createAdminBot({ config, repo, getClientBot }) {
   const bot = new Telegraf(config.adminBotToken);
-  // Admin conversational state: Map<adminId, { type, refId, field }>
-  const adminState = new Map();
+  // SQLite-persisted Admin conversational state: { type, refId, telegramUserId, field }
+  const adminState = {
+    get: (id) => repo.getBotState('admin', id),
+    set: (id, val) => repo.setBotState('admin', id, val),
+    delete: (id) => repo.deleteBotState('admin', id)
+  };
+
+  const sendAnswerToClient = async (targetUserId, consultationId, answerText) => {
+    const clientBot = getClientBot?.();
+    if (!targetUserId || !clientBot) return false;
+    try {
+      await clientBot.telegram.sendMessage(
+        targetUserId,
+        `👨‍🌾 *Agronom javobi (#${consultationId}):*\n\n${answerText}`,
+        { parse_mode: 'Markdown' }
+      );
+      return true;
+    } catch {
+      try {
+        await clientBot.telegram.sendMessage(
+          targetUserId,
+          `👨‍🌾 Agronom javobi (#${consultationId}):\n\n${answerText}`
+        );
+        return true;
+      } catch (err) {
+        console.warn('Failed to deliver agronomist answer to client:', err?.message || err);
+        return false;
+      }
+    }
+  };
 
   // Strictly lock Admin Bot to ADMIN_USER_IDS only
   bot.use(async (ctx, next) => {
@@ -87,22 +115,20 @@ export function createAdminBot({ config, repo, getClientBot }) {
     for (const c of items) {
       const statusBadge = c.status === 'Javob berildi' ? '✅' : '🟡';
       await ctx.reply(
-        `${statusBadge} *#${c.id}* — ${c.customerName} (${c.phone || '—'})\n${c.text}` +
-          (c.adminReply ? `\n\n_Javob:_ ${c.adminReply}` : ''),
-        {
-          parse_mode: 'Markdown',
-          ...Markup.inlineKeyboard([
-            [Markup.button.callback('✍️ Javob yozish', `agro_reply:${c.id}`)]
-          ])
-        }
+        `${statusBadge} #${c.id} — ${c.customerName} (${c.phone || '—'})\n${c.text}` +
+          (c.adminReply ? `\n\nJavob: ${c.adminReply}` : ''),
+        Markup.inlineKeyboard([
+          [Markup.button.callback('✍️ Javob yozish', `agro_reply:${c.id}:${c.telegramUserId || ''}`)]
+        ])
       );
     }
   });
 
-  bot.action(/^agro_reply:(.+)$/, async (ctx) => {
+  bot.action(/^agro_reply:([^:]+)(?::(.*))?$/, async (ctx) => {
     const refId = ctx.match[1];
+    const telegramUserId = ctx.match[2] || '';
     await ctx.answerCbQuery();
-    adminState.set(ctx.from.id, { type: 'agro_reply', refId });
+    adminState.set(ctx.from.id, { type: 'agro_reply', refId, telegramUserId });
     await ctx.reply(
       `✍️ *#${refId}* savoliga javobingizni yozing (bekor qilish: /cancel):`,
       { parse_mode: 'Markdown' }
@@ -189,17 +215,15 @@ export function createAdminBot({ config, repo, getClientBot }) {
     // Stateful flow
     if (state?.type === 'agro_reply') {
       const updated = repo.replyConsultation(state.refId, text, ctx.from.id);
+      const targetUserId = updated?.telegramUserId || state.telegramUserId;
       adminState.delete(ctx.from.id);
-      if (updated?.telegramUserId && getClientBot()) {
-        await getClientBot()
-          .telegram.sendMessage(
-            updated.telegramUserId,
-            `👨‍🌾 *Agronom javobi (#${updated.id}):*\n\n${text}`,
-            { parse_mode: 'Markdown' }
-          )
-          .catch(() => {});
-      }
-      return ctx.reply(`✅ Javob mijozga yuborildi (#${state.refId}).`, adminMenu());
+      const delivered = await sendAnswerToClient(targetUserId, state.refId, text);
+      return ctx.reply(
+        delivered
+          ? `✅ Javob mijozga yuborildi (#${state.refId}).`
+          : `⚠️ Javob saqlandi (#${state.refId}), lekin mijozga yuborib bo‘lmadi.`,
+        adminMenu()
+      );
     }
 
     if (state?.type === 'eq_pricing') {
@@ -237,21 +261,32 @@ export function createAdminBot({ config, repo, getClientBot }) {
     }
 
     // Native Telegram Reply to a forwarded agronomist consultation message
-    const replyToId = ctx.message?.reply_to_message?.message_id;
+    const replyMsg = ctx.message?.reply_to_message;
+    const replyToId = replyMsg?.message_id;
     if (replyToId) {
       const mapped = repo.getMessageMap(ctx.chat.id, replyToId);
-      if (mapped?.kind === 'consultation') {
-        const updated = repo.replyConsultation(mapped.ref_id, text, ctx.from.id);
-        if (updated?.telegramUserId && getClientBot()) {
-          await getClientBot()
-            .telegram.sendMessage(
-              updated.telegramUserId,
-              `👨‍🌾 *Agronom javobi (#${updated.id}):*\n\n${text}`,
-              { parse_mode: 'Markdown' }
-            )
-            .catch(() => {});
+      let refId = mapped?.kind === 'consultation' ? mapped.ref_id : null;
+      let fallbackUserId = mapped?.telegram_user_id || '';
+
+      if (!refId) {
+        const srcText = String(replyMsg?.text || replyMsg?.caption || '');
+        const idMatch = srcText.match(/#([A-Za-z0-9_-]+)/);
+        if (idMatch && /Agronomga/i.test(srcText)) {
+          refId = idMatch[1];
+          const userMatch = srcText.match(/\(ID:\s*`?(\d+)`?\)/);
+          if (userMatch) fallbackUserId = userMatch[1];
         }
-        return ctx.reply(`✅ Javob mijozga yuborildi (#${mapped.ref_id}).`);
+      }
+
+      if (refId) {
+        const updated = repo.replyConsultation(refId, text, ctx.from.id);
+        const targetUserId = updated?.telegramUserId || fallbackUserId;
+        const delivered = await sendAnswerToClient(targetUserId, refId, text);
+        return ctx.reply(
+          delivered
+            ? `✅ Javob mijozga yuborildi (#${refId}).`
+            : `⚠️ Javob saqlandi (#${refId}), lekin mijozga yuborib bo‘lmadi.`
+        );
       }
     }
   });

@@ -116,6 +116,14 @@ export class NamunAgroRepository {
         token TEXT DEFAULT '',
         created_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS bot_states (
+        bot_kind TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        state_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (bot_kind, user_id)
+      );
     `);
 
     // Safe additive migrations for existing databases
@@ -796,5 +804,37 @@ export class NamunAgroRepository {
         : null,
       createdAt: row.created_at
     };
+  }
+
+  // ---------- Persistent Bot States ----------
+  getBotState(botKind, userId) {
+    if (!userId) return undefined;
+    const row = this.db
+      .prepare('SELECT state_json FROM bot_states WHERE bot_kind = ? AND user_id = ?')
+      .get(String(botKind), String(userId));
+    if (!row?.state_json) return undefined;
+    try {
+      return JSON.parse(row.state_json);
+    } catch {
+      return undefined;
+    }
+  }
+
+  setBotState(botKind, userId, value) {
+    if (!userId) return;
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO bot_states (bot_kind, user_id, state_json, updated_at)
+         VALUES (?, ?, ?, ?)`
+      )
+      .run(String(botKind), String(userId), JSON.stringify(value), now);
+  }
+
+  deleteBotState(botKind, userId) {
+    if (!userId) return;
+    this.db
+      .prepare('DELETE FROM bot_states WHERE bot_kind = ? AND user_id = ?')
+      .run(String(botKind), String(userId));
   }
 }

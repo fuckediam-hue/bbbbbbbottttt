@@ -115,16 +115,30 @@ export async function notifyClientOrderStatus({ clientBot, repo, order }) {
     .catch((e) => console.warn('Client status notify error:', e?.message));
 }
 
+function escapeMd(str) {
+  return String(str || '').replace(/([_*`\[])/g, '\\$1');
+}
+
 export async function notifyAdminsConsultation({ adminBot, clientBot, config, repo, consultation }) {
+  const safeName = escapeMd(consultation.customerName || 'Mijoz');
+  const safePhone = escapeMd(consultation.phone || '—');
+  const safeText = escapeMd(consultation.text || '[Rasm]');
   const caption =
     `👨‍🌾 *Agronomga yangi savol #${consultation.id}*\n` +
-    `👤 ${consultation.customerName || 'Mijoz'} (ID: \`${consultation.telegramUserId || 'web'}\`)\n` +
-    `📞 ${consultation.phone || '—'}\n\n` +
-    `${consultation.text || '[Rasm]'}\n\n` +
+    `👤 ${safeName} (ID: \`${consultation.telegramUserId || 'web'}\`)\n` +
+    `📞 ${safePhone}\n\n` +
+    `${safeText}\n\n` +
     `_Javob berish uchun ushbu xabarga Reply qiling yoki tugmani bosing._`;
 
+  const plainCaption =
+    `👨‍🌾 Agronomga yangi savol #${consultation.id}\n` +
+    `👤 ${consultation.customerName || 'Mijoz'} (ID: ${consultation.telegramUserId || 'web'})\n` +
+    `📞 ${consultation.phone || '—'}\n\n` +
+    `${consultation.text || '[Rasm]'}\n\n` +
+    `Javob berish uchun ushbu xabarga Reply qiling yoki tugmani bosing.`;
+
   const keyboard = Markup.inlineKeyboard([
-    [Markup.button.callback('✍️ Javob yozish', `agro_reply:${consultation.id}`)]
+    [Markup.button.callback('✍️ Javob yozish', `agro_reply:${consultation.id}:${consultation.telegramUserId || ''}`)]
   ]);
 
   let photoUrl = null;
@@ -138,46 +152,48 @@ export async function notifyAdminsConsultation({ adminBot, clientBot, config, re
   }
 
   const targets = config.getAdminRecipients();
-  for (const recipient of targets) {
-    try {
-      let sent = null;
-      if (photoUrl && adminBot) {
-        sent = await adminBot.telegram.sendPhoto(recipient, { url: photoUrl }, {
-          caption,
-          parse_mode: 'Markdown',
-          ...keyboard
-        });
-      } else if (consultation.photoFileId && clientBot && !adminBot) {
-        sent = await clientBot.telegram.sendPhoto(recipient, consultation.photoFileId, {
-          caption,
-          parse_mode: 'Markdown',
-          ...keyboard
-        });
-      } else if (adminBot) {
-        sent = await adminBot.telegram.sendMessage(recipient, caption, {
-          parse_mode: 'Markdown',
-          ...keyboard
-        });
-      } else if (clientBot) {
-        sent = await clientBot.telegram.sendMessage(recipient, caption, {
-          parse_mode: 'Markdown',
-          ...keyboard
-        });
-      }
+  await Promise.allSettled(
+    targets.map(async (recipient) => {
+      try {
+        let sent = null;
+        const sendWithMode = async (useMarkdown) => {
+          const extra = useMarkdown ? { parse_mode: 'Markdown', ...keyboard } : { ...keyboard };
+          const textBody = useMarkdown ? caption : plainCaption;
+          if (photoUrl && adminBot) {
+            return adminBot.telegram.sendPhoto(recipient, { url: photoUrl }, { caption: textBody, ...extra });
+          }
+          if (consultation.photoFileId && clientBot && !adminBot) {
+            return clientBot.telegram.sendPhoto(recipient, consultation.photoFileId, { caption: textBody, ...extra });
+          }
+          if (adminBot) {
+            return adminBot.telegram.sendMessage(recipient, textBody, extra);
+          }
+          if (clientBot) {
+            return clientBot.telegram.sendMessage(recipient, textBody, extra);
+          }
+          return null;
+        };
 
-      if (sent?.message_id) {
-        repo.saveMessageMap({
-          chatId: recipient,
-          messageId: sent.message_id,
-          kind: 'consultation',
-          refId: consultation.id,
-          telegramUserId: consultation.telegramUserId
-        });
+        try {
+          sent = await sendWithMode(true);
+        } catch {
+          sent = await sendWithMode(false);
+        }
+
+        if (sent?.message_id) {
+          repo.saveMessageMap({
+            chatId: recipient,
+            messageId: sent.message_id,
+            kind: 'consultation',
+            refId: consultation.id,
+            telegramUserId: consultation.telegramUserId
+          });
+        }
+      } catch (err) {
+        console.warn(`Consultation notify failed for ${recipient}:`, err?.message || err);
       }
-    } catch (err) {
-      console.warn(`Consultation notify failed for ${recipient}:`, err?.message || err);
-    }
-  }
+    })
+  );
 }
 
 export async function checkTelegramSubscription({ clientBot, config, userId }) {

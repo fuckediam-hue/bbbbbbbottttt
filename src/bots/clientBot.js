@@ -65,8 +65,12 @@ const TEXTS = {
 
 export function createClientBot({ config, repo, getAdminBot }) {
   const bot = new Telegraf(config.clientBotToken);
-  // In-memory conversational state per user: 'phone' | 'location' | 'agro' | 'instagram'
-  const userState = new Map();
+  // SQLite-persisted conversational state per user: 'phone' | 'location' | 'agro' | 'instagram'
+  const userState = {
+    get: (id) => repo.getBotState('client', id),
+    set: (id, val) => repo.setBotState('client', id, val),
+    delete: (id) => repo.deleteBotState('client', id)
+  };
 
   const langOf = (ctx) => {
     const u = repo.getUser(ctx.from?.id);
