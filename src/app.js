@@ -45,25 +45,69 @@ try {
   if (clientBot) {
     app.post('/api/telegram/client-webhook', async (req, res) => {
       try {
-        await clientBot.handleUpdate(req.body, res);
-        if (!res.headersSent) res.status(200).json({ ok: true });
+        await clientBot.handleUpdate(req.body);
       } catch (err) {
         console.error('Client webhook error:', err?.message || err);
-        if (!res.headersSent) res.status(500).json({ ok: false });
       }
+      if (!res.headersSent) res.status(200).json({ ok: true });
     });
   }
 
   if (adminBot) {
     app.post('/api/telegram/admin-webhook', async (req, res) => {
       try {
-        await adminBot.handleUpdate(req.body, res);
-        if (!res.headersSent) res.status(200).json({ ok: true });
+        await adminBot.handleUpdate(req.body);
       } catch (err) {
         console.error('Admin webhook error:', err?.message || err);
-        if (!res.headersSent) res.status(500).json({ ok: false });
       }
+      if (!res.headersSent) res.status(200).json({ ok: true });
     });
+  }
+
+  const setupWebhooks = async () => {
+    const result = { appUrl: config.appUrl, client: false, admin: false };
+    if (!config.hasPublicAppUrl) return result;
+    if (clientBot) {
+      await clientBot.telegram.setWebhook(`${config.appUrl}/api/telegram/client-webhook`);
+      await clientBot.telegram
+        .setChatMenuButton({
+          menuButton: { type: 'web_app', text: '🌿 Katalog', web_app: { url: config.appUrl } }
+        })
+        .catch(() => {});
+      result.client = true;
+    }
+    if (adminBot) {
+      await adminBot.telegram.setWebhook(`${config.appUrl}/api/telegram/admin-webhook`);
+      for (const adminId of config.adminUserIds) {
+        await adminBot.telegram
+          .setChatMenuButton({
+            chatId: Number(adminId),
+            menuButton: {
+              type: 'web_app',
+              text: '🛠 Admin Panel',
+              web_app: { url: `${config.appUrl}/admin` }
+            }
+          })
+          .catch(() => {});
+      }
+      result.admin = true;
+    }
+    return result;
+  };
+
+  app.get('/api/telegram/setup-webhooks', async (_req, res) => {
+    try {
+      const result = await setupWebhooks();
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err?.message || String(err) });
+    }
+  });
+
+  if (process.env.VERCEL && config.hasPublicAppUrl) {
+    setupWebhooks().catch((err) =>
+      console.error('Auto webhook setup error:', err?.message || err)
+    );
   }
 } catch (err) {
   console.error('Startup error in src/app.js:', err);
