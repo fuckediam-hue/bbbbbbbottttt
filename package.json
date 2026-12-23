@@ -1,0 +1,31 @@
+{
+  "name": "namunagro",
+  "version": "1.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node scripts/deploy.mjs --daemon",
+    "deploy:fg": "node scripts/deploy.mjs",
+    "check:public": "node scripts/check-public.mjs",
+    "stop": "node scripts/stop-deploy.mjs",
+    "dev": "node --watch src/index.js",
+    "test": "node scripts/smoke.mjs && node scripts/bot-flow-test.mjs",
+    "test:api": "node scripts/smoke.mjs",
+    "test:bot": "node scripts/bot-flow-test.mjs",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i assets/tailwind.css -o public/app.css --minify",
+    "watchdog": "node scripts/ensure-deploy.mjs",
+    "autostart": "node scripts/install-autostart.mjs",
+    "reset-db": "node scripts/reset-db.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "sqlite3": "^5.1.7",
+    "telegraf": "^4.16.3",
+    "tunnelmole": "^2.4.4"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
