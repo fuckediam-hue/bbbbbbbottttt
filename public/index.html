@@ -41,60 +41,112 @@
   <div id="toast" class="fixed top-4 right-4 z-[120] hidden bg-agro-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl"></div>
 
   <!-- Top Bar -->
-  <div class="bg-agro-950 text-emerald-100 text-xs py-1.5 px-4 border-b border-agro-800/60">
+  <div class="bg-agro-950 text-emerald-100/90 text-xs py-2 px-4 border-b border-emerald-900/50">
     <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
-      <a id="top-phone" href="tel:+998951412920" class="font-medium text-white hover:text-emerald-300">+998 95 141 29 20</a>
-      <div class="flex items-center gap-2">
-        <span id="web-auth-slot"></span>
-        <button onclick="setLang('uz')" id="lang-uz" class="px-2 py-0.5 rounded bg-agro-700 text-white font-semibold">UZ</button>
-        <button onclick="setLang('ru')" id="lang-ru" class="px-2 py-0.5 rounded text-emerald-200 hover:bg-agro-800">RU</button>
-      </div>
+      <a id="top-phone" href="tel:+998951412920" class="flex items-center gap-1.5 font-medium text-white hover:text-emerald-300">
+        <span>📞</span><span>+998 95 141 29 20</span>
+      </a>
+      <span class="text-emerald-200/80">Har kuni 08:00 – 19:00</span>
     </div>
   </div>
 
   <!-- Sticky Header -->
-  <header class="bg-agro-900/95 backdrop-blur-md text-white sticky top-0 z-40 shadow-md border-b border-agro-800">
+  <header class="bg-agro-900/95 backdrop-blur-md text-white sticky top-0 z-40 shadow-md border-b border-emerald-900/60">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <svg class="w-10 h-10 shrink-0" viewBox="0 0 100 100" fill="none">
-          <rect width="100" height="100" rx="20" fill="#05220a"/>
+      <div class="flex items-center gap-3">
+        <svg class="w-11 h-11 shrink-0 rounded-xl shadow-sm" viewBox="0 0 100 100" fill="none">
+          <rect width="100" height="100" rx="22" fill="#05220a"/>
           <path d="M52 22 C45 34, 40 48, 38 66" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
           <path d="M44 39 C27 35, 17 43, 15 56 C27 59, 40 53, 45 43" fill="white"/>
           <path d="M49 37 C64 24, 79 27, 85 38 C75 49, 60 51, 49 42" fill="white"/>
           <path d="M25 76 Q50 67 75 76" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
         </svg>
         <div class="leading-tight">
-          <div class="text-lg font-bold font-serif">NamunAgro</div>
-          <div id="hero-sub-badge" class="text-[11px] text-emerald-200">Zaxmatkash dehqonlar bilan</div>
+          <div class="text-xl font-bold font-serif tracking-tight">Namuna Agro</div>
+          <div id="hero-sub-badge" class="text-[11px] text-emerald-200/80">Zaxmatkash dehqonlar bilan</div>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <a id="admin-link" href="/admin" class="hidden bg-amber-500 text-stone-950 font-bold text-xs px-3 py-2 rounded-xl hover:bg-amber-400">🛠 Admin</a>
-        <button onclick="openCart()" class="relative flex items-center gap-1.5 bg-white text-agro-900 font-semibold text-sm px-3.5 py-2 rounded-xl shadow hover:bg-emerald-50">
+        <a id="admin-link" href="/admin" class="hidden bg-amber-400 text-stone-950 font-bold text-xs px-3 py-2 rounded-xl hover:bg-amber-300">🛠 Admin</a>
+        <button onclick="openCart()" class="relative flex items-center gap-2 bg-white text-agro-950 font-bold text-sm px-3.5 py-2 rounded-2xl shadow hover:bg-emerald-50">
           <span>🛒</span>
-          <span class="hidden sm:inline" data-i18n="cart">Savat</span>
-          <span id="cart-count" class="bg-agro-900 text-white text-xs font-bold rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">0</span>
+          <span id="cart-count" class="bg-agro-900 text-white text-xs font-bold rounded-full min-w-[22px] h-[22px] px-1.5 flex items-center justify-center">0</span>
         </button>
+        <button onclick="toggleMenu()" aria-label="Menyu" class="w-10 h-10 flex items-center justify-center rounded-xl bg-agro-700/80 hover:bg-agro-700 text-white border border-emerald-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Slide-down Menu Drawer -->
+    <div id="menu-drawer" class="hidden bg-agro-950 border-t border-emerald-900/70 px-4 py-4 space-y-3">
+      <div class="max-w-6xl mx-auto space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span id="web-auth-slot" class="text-xs"></span>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setLang('uz')" id="lang-uz" class="px-2.5 py-1 rounded-lg bg-agro-700 text-white text-xs font-semibold">UZ</button>
+            <button onclick="setLang('ru')" id="lang-ru" class="px-2.5 py-1 rounded-lg text-emerald-200 hover:bg-agro-800 text-xs">RU</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold">
+          <button onclick="switchTab('catalog'); toggleMenu(false)" class="text-left bg-agro-900 hover:bg-agro-800 px-3 py-2.5 rounded-xl">🌿 Katalog</button>
+          <button onclick="switchTab('orders'); toggleMenu(false)" class="text-left bg-agro-900 hover:bg-agro-800 px-3 py-2.5 rounded-xl">🛒 Buyurtmalarim</button>
+          <button onclick="openModal('discount-modal'); toggleMenu(false)" class="text-left bg-amber-400/20 text-amber-300 hover:bg-amber-400/30 px-3 py-2.5 rounded-xl">🎁 2% Chegirma</button>
+          <button onclick="openModal('terms-modal'); toggleMenu(false)" class="text-left bg-agro-900 hover:bg-agro-800 px-3 py-2.5 rounded-xl">🚜 Ijara shartlari</button>
+          <button onclick="openModal('agro-modal'); toggleMenu(false)" class="text-left bg-agro-900 hover:bg-agro-800 px-3 py-2.5 rounded-xl">👨‍🌾 Agronomga savol</button>
+          <button onclick="switchTab('contact'); toggleMenu(false)" class="text-left bg-agro-900 hover:bg-agro-800 px-3 py-2.5 rounded-xl">📞 Aloqa</button>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- Hero -->
-  <section class="bg-gradient-to-br from-agro-950 via-agro-900 to-agro-800 text-white px-4 py-7">
+  <section class="bg-gradient-to-b from-agro-950 via-agro-900 to-agro-800 text-white px-4 pt-7 pb-8">
     <div class="max-w-6xl mx-auto">
-      <h1 id="hero-title" class="text-2xl sm:text-3xl font-bold font-serif leading-snug">NamunAgro — O‘g‘it, Dori va Texnika Ijarasi</h1>
-      <p id="hero-subtitle" class="text-emerald-100/90 text-sm sm:text-base mt-2 max-w-2xl">Zaxmatkash dehqonlar bilan! Sifatli agro-mahsulotlar va qulay texnika ijarasi.</p>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <button onclick="openModal('discount-modal')" id="discount-banner-btn" class="bg-amber-400 text-stone-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow hover:bg-amber-300">
-          🎁 2% Chegirma (1 martalik aksiya)
+      <div class="inline-block bg-agro-800/80 border border-emerald-500/30 text-emerald-200 text-xs font-medium px-3.5 py-1.5 rounded-full mb-5">
+        Sifatli agro-mahsulotlar do’koni
+      </div>
+      <h1 id="hero-title" class="text-3xl sm:text-5xl font-bold font-serif leading-[1.15]">
+        Yuqori hosil garovi —<br/>
+        <span class="text-emerald-400">Namuna Agro bilan</span>
+      </h1>
+      <p id="hero-subtitle" class="text-emerald-100/85 text-sm sm:text-base mt-4 max-w-2xl leading-relaxed">
+        Sertifikatlangan urug‘lar, mineral va organik o‘g‘itlar, o‘simliklarni himoya qilish vositalari hamda texnika ijarasi — chakana va fermerlar uchun qulay narxlarda.
+      </p>
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 max-w-md sm:max-w-none">
+        <button onclick="switchTab('catalog'); document.getElementById('view-catalog').scrollIntoView({behavior:'smooth'})" class="bg-white hover:bg-emerald-50 text-agro-950 font-bold text-base px-6 py-3.5 rounded-2xl shadow-lg transition text-center">
+          Katalogni ko’rish
         </button>
-        <button onclick="openModal('terms-modal')" class="bg-agro-800/80 border border-emerald-500/40 text-emerald-50 font-medium text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-agro-700">
-          🚜 <span data-i18n="rentalTerms">Ijara shartlari</span>
-        </button>
-        <button onclick="openModal('agro-modal')" class="bg-emerald-600 text-white font-medium text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-emerald-500">
-          👨‍🌾 <span data-i18n="askAgro">Agronomga savol</span>
-        </button>
+        <a id="hero-call-btn" href="tel:+998951412920" class="bg-agro-800/75 hover:bg-agro-700 border border-emerald-500/35 text-white font-semibold text-base px-6 py-3.5 rounded-2xl transition flex items-center justify-center gap-2">
+          <span>📞</span><span>Qo’ng’iroq qilish</span>
+        </a>
+      </div>
+
+      <!-- Feature Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-7">
+        <div onclick="switchTab('catalog'); document.getElementById('view-catalog').scrollIntoView({behavior:'smooth'})" class="cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 transition">
+          <div class="text-2xl mb-2">🌱</div>
+          <div class="font-bold text-sm text-white">Sertifikatlangan</div>
+          <div class="text-xs text-emerald-200/75 mt-0.5">Sifatli urug‘ va o‘g‘itlar</div>
+        </div>
+        <div onclick="openModal('discount-modal')" class="cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 transition">
+          <div class="text-2xl mb-2">💰</div>
+          <div class="font-bold text-sm text-white">Qulay narxlar</div>
+          <div class="text-xs text-emerald-200/75 mt-0.5">2% chegirma aksiyasi</div>
+        </div>
+        <div onclick="switchTab('catalog'); setCat('equipment_rent'); document.getElementById('view-catalog').scrollIntoView({behavior:'smooth'})" class="cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 transition">
+          <div class="text-2xl mb-2">🚜</div>
+          <div class="font-bold text-sm text-white">Texnika ijarasi</div>
+          <div class="text-xs text-emerald-200/75 mt-0.5">Kunlik va mavsumiy</div>
+        </div>
+        <div onclick="openModal('agro-modal')" class="cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-4 transition">
+          <div class="text-2xl mb-2">👨‍🌾</div>
+          <div class="font-bold text-sm text-white">Agronom maslahati</div>
+          <div class="text-xs text-emerald-200/75 mt-0.5">Bepul konsultatsiya</div>
+        </div>
       </div>
     </div>
   </section>
@@ -342,14 +394,28 @@
       renderProducts();
     }
 
+    function toggleMenu(force) {
+      const el = document.getElementById('menu-drawer');
+      if (!el) return;
+      if (typeof force === 'boolean') {
+        el.classList.toggle('hidden', !force);
+      } else {
+        el.classList.toggle('hidden');
+      }
+    }
+
     function renderHero() {
       const isRu = state.lang === 'ru';
-      if (state.layout.heroTitle) {
-        document.getElementById('hero-title').textContent = isRu ? (state.layout.heroTitleRu || state.layout.heroTitle) : state.layout.heroTitle;
+      const titleEl = document.getElementById('hero-title');
+      if (isRu) {
+        titleEl.innerHTML = 'Залог высокого урожая —<br/><span class="text-emerald-400">с Namuna Agro</span>';
+      } else {
+        titleEl.innerHTML = 'Yuqori hosil garovi —<br/><span class="text-emerald-400">Namuna Agro bilan</span>';
       }
-      if (state.layout.heroSubtitle) {
-        document.getElementById('hero-subtitle').textContent = isRu ? (state.layout.heroSubtitleRu || state.layout.heroSubtitle) : state.layout.heroSubtitle;
-      }
+      const subEl = document.getElementById('hero-subtitle');
+      subEl.textContent = isRu
+        ? 'Сертифицированные семена, минеральные и органические удобрения, средства защиты растений и аренда техники — по выгодным ценам.'
+        : 'Sertifikatlangan urug‘lar, mineral va organik o‘g‘itlar, o‘simliklarni himoya qilish vositalari hamda texnika ijarasi — chakana va fermerlar uchun qulay narxlarda.';
     }
 
     function renderTerms() {
@@ -756,10 +822,13 @@
       }
 
       if (state.contacts.phone) {
-        document.getElementById('top-phone').textContent = state.contacts.phone;
-        document.getElementById('top-phone').href = 'tel:' + state.contacts.phone.replace(/\s/g, '');
+        const cleanTel = 'tel:' + state.contacts.phone.replace(/\s/g, '');
+        document.getElementById('top-phone').innerHTML = `<span>📞</span><span>${state.contacts.phone}</span>`;
+        document.getElementById('top-phone').href = cleanTel;
+        const heroCall = document.getElementById('hero-call-btn');
+        if (heroCall) heroCall.href = cleanTel;
         document.getElementById('c-phone').textContent = '📞 ' + state.contacts.phone;
-        document.getElementById('c-phone').href = 'tel:' + state.contacts.phone.replace(/\s/g, '');
+        document.getElementById('c-phone').href = cleanTel;
       }
       if (state.contacts.googleMapsUrl) document.getElementById('c-maps').href = state.contacts.googleMapsUrl;
       if (state.contacts.telegramChannelUrl) {
