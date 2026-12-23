@@ -106,6 +106,16 @@ export class NamunAgroRepository {
         value TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS web_auth_sessions (
+        nonce TEXT PRIMARY KEY,
+        status TEXT NOT NULL DEFAULT 'pending',
+        telegram_id TEXT DEFAULT '',
+        first_name TEXT DEFAULT '',
+        username TEXT DEFAULT '',
+        token TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+      );
     `);
 
     // Safe additive migrations for existing databases
@@ -718,6 +728,73 @@ export class NamunAgroRepository {
       totalUsers: Number(users?.cnt || 0),
       totalProducts: Number(products?.cnt || 0),
       pendingConsultations: Number(pendingConsults?.cnt || 0)
+    };
+  }
+
+  // ---------- Web Auth Sessions ----------
+  createWebAuthSession(nonce) {
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT OR REPLACE INTO web_auth_sessions (nonce, status, telegram_id, first_name, username, token, created_at)
+         VALUES (?, 'pending', '', '', '', '', ?)`
+      )
+      .run(String(nonce), now);
+    return { nonce, status: 'pending', createdAt: now };
+  }
+
+  completeWebAuthSession(nonce, user, token) {
+    const existing = this.getWebAuthSession(nonce);
+    const now = new Date().toISOString();
+    if (!existing) {
+      this.db
+        .prepare(
+          `INSERT INTO web_auth_sessions (nonce, status, telegram_id, first_name, username, token, created_at)
+           VALUES (?, 'verified', ?, ?, ?, ?, ?)`
+        )
+        .run(
+          String(nonce),
+          String(user.id),
+          String(user.first_name || ''),
+          String(user.username || ''),
+          String(token || ''),
+          now
+        );
+      return;
+    }
+    this.db
+      .prepare(
+        `UPDATE web_auth_sessions
+         SET status = 'verified', telegram_id = ?, first_name = ?, username = ?, token = ?
+         WHERE nonce = ?`
+      )
+      .run(
+        String(user.id),
+        String(user.first_name || ''),
+        String(user.username || ''),
+        String(token || ''),
+        String(nonce)
+      );
+  }
+
+  getWebAuthSession(nonce) {
+    if (!nonce) return null;
+    const row = this.db
+      .prepare('SELECT * FROM web_auth_sessions WHERE nonce = ?')
+      .get(String(nonce));
+    if (!row) return null;
+    return {
+      nonce: row.nonce,
+      status: row.status,
+      token: row.token || '',
+      user: row.telegram_id
+        ? {
+            id: Number(row.telegram_id),
+            first_name: row.first_name || '',
+            username: row.username || ''
+          }
+        : null,
+      createdAt: row.created_at
     };
   }
 }

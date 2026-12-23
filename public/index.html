@@ -45,6 +45,7 @@
     <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
       <a id="top-phone" href="tel:+998951412920" class="font-medium text-white hover:text-emerald-300">+998 95 141 29 20</a>
       <div class="flex items-center gap-2">
+        <span id="web-auth-slot"></span>
         <button onclick="setLang('uz')" id="lang-uz" class="px-2 py-0.5 rounded bg-agro-700 text-white font-semibold">UZ</button>
         <button onclick="setLang('ru')" id="lang-ru" class="px-2 py-0.5 rounded text-emerald-200 hover:bg-agro-800">RU</button>
       </div>
@@ -241,13 +242,44 @@
     </div>
   </div>
 
+  <!-- Telegram Web Login Modal -->
+  <div id="tg-login-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold font-serif text-agro-950">📲 Telegram bilan kirish</h3>
+        <button onclick="stopWebLoginPoll(); closeModal('tg-login-modal')" class="text-2xl text-stone-400">&times;</button>
+      </div>
+      <p class="text-sm text-stone-600">
+        Buyurtma berish va buyurtmalaringizni ko‘rish uchun Telegram botda <b>Start</b> tugmasini bosing — akkauntingiz sayt bilan avtomatik bog‘lanadi.
+      </p>
+      <a id="tg-login-link" href="#" target="_blank" rel="noopener"
+         class="block w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-2xl transition shadow">
+        ✈️ Telegram botni ochish
+      </a>
+      <div id="tg-login-status" class="text-xs text-stone-500">
+        Botda <b>Start</b> bosilgandan so‘ng bu oyna avtomatik yangilanadi (yoki botdagi «🌐 Saytga kirish» tugmasini bosing).
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     tg?.ready?.();
     tg?.expand?.();
 
-    const initData = tg?.initData || '';
-    const headers = () => ({ 'Content-Type': 'application/json', 'x-telegram-init-data': initData });
+    const WEB_AUTH_KEY = 'na_tg_auth';
+    (() => {
+      const url = new URL(window.location.href);
+      const tokenFromUrl = url.searchParams.get('tg_auth');
+      if (tokenFromUrl && tokenFromUrl.startsWith('web.')) {
+        localStorage.setItem(WEB_AUTH_KEY, tokenFromUrl);
+        url.searchParams.delete('tg_auth');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    })();
+
+    const getAuthToken = () => tg?.initData || localStorage.getItem(WEB_AUTH_KEY) || '';
+    const headers = () => ({ 'Content-Type': 'application/json', 'x-telegram-init-data': getAuthToken() });
     const fmt = (n) => `${Math.round(Number(n || 0)).toLocaleString('uz-UZ')} so‘m`;
 
     let state = {
@@ -477,6 +509,10 @@
 
     async function submitOrder() {
       if (!state.cart.length) return toast('Savatcha bo‘sh');
+      if (!getAuthToken()) {
+        toast('Avval Telegram akkauntingiz bilan kiring');
+        return startTelegramWebLogin();
+      }
       const phone = document.getElementById('ord-phone').value.trim();
       const address = document.getElementById('ord-address').value.trim();
       const deliveryType = document.getElementById('ord-delivery').value;
@@ -499,6 +535,12 @@
       try {
         const res = await fetch('/api/orders', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
         const data = await res.json();
+        if (res.status === 401) {
+          localStorage.removeItem(WEB_AUTH_KEY);
+          renderWebAuthSlot();
+          toast('Qaytadan Telegram bilan kiring');
+          return startTelegramWebLogin();
+        }
         if (!res.ok) {
           toast(data.error || 'Xatolik yuz berdi');
           return;
@@ -520,8 +562,14 @@
 
     async function loadOrders() {
       const box = document.getElementById('orders-list');
-      if (!initData) {
-        box.innerHTML = '<div class="bg-white rounded-2xl p-4 text-sm text-stone-500">Buyurtmalarni ko‘rish uchun Telegram bot orqali Mini App’ni oching.</div>';
+      if (!getAuthToken()) {
+        box.innerHTML = `
+          <div class="bg-white border border-stone-200 rounded-2xl p-5 text-center space-y-3">
+            <div class="text-sm text-stone-600">Buyurtmalarni ko‘rish va buyurtma berish uchun Telegram akkauntingiz bilan kiring.</div>
+            <button onclick="startTelegramWebLogin()" class="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition shadow">
+              ✈️ Telegram bilan kirish
+            </button>
+          </div>`;
         return;
       }
       const res = await fetch('/api/orders/me', { headers: headers() });
@@ -591,7 +639,83 @@
       refreshSubscription();
     }
 
+    let _webLoginTimer = null;
+    function stopWebLoginPoll() {
+      if (_webLoginTimer) {
+        clearInterval(_webLoginTimer);
+        _webLoginTimer = null;
+      }
+    }
+
+    function logoutWebAuth() {
+      localStorage.removeItem(WEB_AUTH_KEY);
+      state.user = null;
+      renderWebAuthSlot();
+      init();
+      loadOrders();
+      toast('Chiqildi');
+    }
+
+    function renderWebAuthSlot() {
+      const slot = document.getElementById('web-auth-slot');
+      if (!slot) return;
+      if (tg?.initData) {
+        slot.innerHTML = '';
+        return;
+      }
+      if (getAuthToken() && state.user) {
+        const name = state.user.firstName || state.user.first_name || (state.user.username ? '@' + state.user.username : 'Telegram');
+        slot.innerHTML = `<span class="text-emerald-200 font-medium">${name}</span> <button onclick="logoutWebAuth()" class="px-2 py-0.5 rounded bg-agro-800 hover:bg-agro-700 text-emerald-100">Chiqish</button>`;
+      } else {
+        slot.innerHTML = `<button onclick="startTelegramWebLogin()" class="px-2.5 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold">✈️ Telegram bilan kirish</button>`;
+      }
+    }
+
+    async function startTelegramWebLogin() {
+      stopWebLoginPoll();
+      try {
+        const res = await fetch('/api/web-auth/start', { method: 'POST' });
+        const data = await res.json();
+        if (!data.deepLink) {
+          return toast('Bot username topilmadi');
+        }
+        const link = document.getElementById('tg-login-link');
+        link.href = data.deepLink;
+        document.getElementById('tg-login-status').innerHTML =
+          'Botda <b>Start</b> bosilgandan so‘ng bu oyna avtomatik yangilanadi (yoki botdagi «🌐 Saytga kirish» tugmasini bosing).';
+        openModal('tg-login-modal');
+        window.open(data.deepLink, '_blank');
+
+        let attempts = 0;
+        _webLoginTimer = setInterval(async () => {
+          attempts++;
+          if (attempts > 80) {
+            stopWebLoginPoll();
+            return;
+          }
+          try {
+            const st = await fetch(`/api/web-auth/status?nonce=${encodeURIComponent(data.nonce)}`);
+            const sd = await st.json();
+            if (sd.status === 'verified' && sd.token) {
+              stopWebLoginPoll();
+              localStorage.setItem(WEB_AUTH_KEY, sd.token);
+              closeModal('tg-login-modal');
+              toast('✅ Telegram akkaunt ulandi!');
+              await init();
+              loadOrders();
+            }
+          } catch {}
+        }, 1500);
+      } catch {
+        toast('Kirishda xatolik yuz berdi');
+      }
+    }
+
     async function sendAgro() {
+      if (!getAuthToken()) {
+        toast('Avval Telegram akkauntingiz bilan kiring');
+        return startTelegramWebLogin();
+      }
       const text = document.getElementById('agro-text').value.trim();
       if (!text) return toast('Savol matnini yozing');
       const res = await fetch('/api/consultations', {
@@ -612,6 +736,9 @@
     async function init() {
       const res = await fetch('/api/bootstrap', { headers: headers() });
       const data = await res.json();
+      if (!tg?.initData && localStorage.getItem(WEB_AUTH_KEY) && !data.verified) {
+        localStorage.removeItem(WEB_AUTH_KEY);
+      }
       state.products = data.products || [];
       state.layout = data.layout || {};
       state.rentalTerms = data.rentalTerms || { uz: '', ru: '' };
@@ -620,6 +747,8 @@
       state.discountEligible = Boolean(data.user?.discountEligible);
       state.discountUsed = Boolean(data.user?.discountUsed);
       state.discountUsedOrderId = data.user?.discountUsedOrderId || '';
+
+      renderWebAuthSlot();
 
       // Show Admin link ONLY to verified admins
       if (data.isAdmin) {
@@ -644,9 +773,10 @@
 
       if (state.user) {
         if (state.user.lang === 'ru') state.lang = 'ru';
-        if (state.user.firstName) {
-          document.getElementById('ord-name').value = state.user.firstName;
-          document.getElementById('agro-name').value = state.user.firstName;
+        if (state.user.firstName || state.user.first_name) {
+          const fn = state.user.firstName || state.user.first_name;
+          document.getElementById('ord-name').value = fn;
+          document.getElementById('agro-name').value = fn;
         }
         if (state.user.phone) {
           document.getElementById('ord-phone').value = state.user.phone;

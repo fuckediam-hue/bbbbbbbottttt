@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { verifyInitDataAny } from './verifyInitData.js';
@@ -59,11 +60,55 @@ export function createServer({ config, repo, getClientBot, getAdminBot }) {
     });
   });
 
+  let cachedBotUsername = String(process.env.BOT_USERNAME || '').replace(/^@/, '').trim();
+  const getBotUsername = async () => {
+    if (cachedBotUsername) return cachedBotUsername;
+    const bot = getClientBot?.();
+    if (bot) {
+      try {
+        const me = await bot.telegram.getMe();
+        if (me?.username) {
+          cachedBotUsername = me.username;
+          return cachedBotUsername;
+        }
+      } catch {}
+    }
+    return '';
+  };
+
+  // Web Auth via Telegram Bot Deep-Link
+  app.post('/api/web-auth/start', async (_req, res) => {
+    const nonce = `web_${crypto.randomBytes(12).toString('hex')}`;
+    repo.createWebAuthSession(nonce);
+    const botUsername = await getBotUsername();
+    res.json({
+      nonce,
+      botUsername,
+      deepLink: botUsername ? `https://t.me/${botUsername}?start=${nonce}` : ''
+    });
+  });
+
+  app.get('/api/web-auth/status', (req, res) => {
+    const nonce = String(req.query.nonce || '').trim();
+    if (!nonce) return res.status(400).json({ error: 'nonce required' });
+    const session = repo.getWebAuthSession(nonce);
+    if (!session) return res.json({ status: 'expired' });
+    if (session.status === 'verified' && session.token) {
+      return res.json({
+        status: 'verified',
+        token: session.token,
+        user: session.user
+      });
+    }
+    return res.json({ status: session.status || 'pending' });
+  });
+
   // Public Bootstrap
-  app.get('/api/bootstrap', (req, res) => {
+  app.get('/api/bootstrap', async (req, res) => {
     const verified = getVerifiedUser(req);
     const tgUserId = verified?.user?.id ? String(verified.user.id) : null;
     const profile = tgUserId ? repo.getUser(tgUserId) : null;
+    const botUsername = await getBotUsername();
 
     res.json({
       products: repo.listProducts(),
@@ -76,7 +121,12 @@ export function createServer({ config, repo, getClientBot, getAdminBot }) {
         telegramChannel: config.telegramChannel,
         instagramUrl: config.instagramUrl
       },
-      user: profile,
+      botUsername,
+      user: profile || (verified?.user ? {
+        telegram_id: String(verified.user.id),
+        first_name: verified.user.first_name || '',
+        username: verified.user.username || ''
+      } : null),
       isAdmin: tgUserId ? config.isAdmin(tgUserId) : false,
       verified: Boolean(verified?.user?.id)
     });

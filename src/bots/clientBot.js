@@ -127,13 +127,44 @@ export function createClientBot({ config, repo, getAdminBot }) {
     return true;
   };
 
+  const handleWebLogin = async (ctx, nonce = '') => {
+    const user = repo.upsertUser(ctx.from.id, {
+      firstName: ctx.from.first_name || '',
+      username: ctx.from.username || ''
+    });
+    const token = signWebAuthToken(ctx.from, config.clientBotToken);
+    if (nonce) {
+      repo.completeWebAuthSession(nonce, ctx.from, token);
+    }
+    const lang = user?.lang === 'ru' ? 'ru' : 'uz';
+    const loginUrl = config.hasPublicAppUrl
+      ? `${config.appUrl}?tg_auth=${encodeURIComponent(token)}`
+      : '';
+    const msg =
+      lang === 'ru'
+        ? '✅ Вы успешно вошли на сайт! Вернитесь в браузер или нажмите кнопку ниже.'
+        : '✅ Saytga muvaffaqiyatli kirdingiz! Brauzerga qayting yoki quyidagi tugmani bosing.';
+    const extra = loginUrl
+      ? Markup.inlineKeyboard([
+          [Markup.button.url(lang === 'ru' ? '🌐 Открыть сайт' : '🌐 Saytga kirish', loginUrl)]
+        ])
+      : mainMenu(lang);
+    await ctx.reply(msg, extra);
+  };
+
   bot.start(async (ctx) => {
+    const payload = String(ctx.startPayload || '').trim();
+    if (payload.startsWith('web_')) {
+      return handleWebLogin(ctx, payload);
+    }
     repo.upsertUser(ctx.from.id, {
       firstName: ctx.from.first_name || '',
       username: ctx.from.username || ''
     });
     await askLanguage(ctx);
   });
+
+  bot.command('login', (ctx) => handleWebLogin(ctx));
 
   bot.command('lang', askLanguage);
 
