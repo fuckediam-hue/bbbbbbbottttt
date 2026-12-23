@@ -1,13 +1,11 @@
-import fs from 'fs';
 import path from 'path';
-import Database from 'better-sqlite3';
+import { SqliteCompat } from './sqliteCompat.js';
 import { DEFAULT_PRODUCTS, DEFAULT_LAYOUT, DEFAULT_RENTAL_TERMS } from './seed.js';
 
 export class NamunAgroRepository {
   constructor(dbPath = './data/namunagro.sqlite') {
     const resolved = path.resolve(dbPath);
-    fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    this.db = new Database(resolved);
+    this.db = new SqliteCompat(resolved);
     try {
       this.db.exec('PRAGMA journal_mode = WAL;');
     } catch {}
