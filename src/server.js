@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { verifyInitDataAny } from './verifyInitData.js';
 import {
   checkTelegramSubscription,
@@ -9,12 +10,14 @@ import {
   notifyClientOrderStatus
 } from './services/notifications.js';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 export function createServer({ config, repo, getClientBot, getAdminBot }) {
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '4mb' }));
 
-  const publicDir = path.resolve('public');
+  const publicDir = path.resolve(__dirname, '../public');
   app.use(express.static(publicDir, { index: false }));
 
   // Helpers

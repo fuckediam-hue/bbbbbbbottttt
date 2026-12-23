@@ -1,14 +1,16 @@
 import fs from 'fs';
 import path from 'path';
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'better-sqlite3';
 import { DEFAULT_PRODUCTS, DEFAULT_LAYOUT, DEFAULT_RENTAL_TERMS } from './seed.js';
 
 export class NamunAgroRepository {
   constructor(dbPath = './data/namunagro.sqlite') {
     const resolved = path.resolve(dbPath);
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
-    this.db = new DatabaseSync(resolved);
-    this.db.exec('PRAGMA journal_mode = WAL;');
+    this.db = new Database(resolved);
+    try {
+      this.db.exec('PRAGMA journal_mode = WAL;');
+    } catch {}
     this.db.exec('PRAGMA foreign_keys = ON;');
     this.migrate();
     this.seedDefaults();
