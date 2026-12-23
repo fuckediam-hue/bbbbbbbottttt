@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Namuna Agro — Zaxmatkash dehqonlar bilan</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            agro: {
+              950: '#05220a',
+              900: '#083610',
+              800: '#0d4a18',
+              700: '#146322',
+              600: '#1d7d2e',
+              100: '#e6f4e8',
+              50: '#f3faf4'
+            }
+          },
+          fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['Lora', 'serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    .card-hover { transition: transform .18s ease, box-shadow .18s ease; }
+    .card-hover:hover { transform: translateY(-2px); }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body { padding-bottom: 84px; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased overflow-x-hidden">
+
+  <div id="toast" class="fixed top-4 right-4 z-[120] hidden bg-agro-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+  <!-- Top Bar -->
+  <div class="bg-agro-950 text-emerald-100 text-xs py-1.5 px-4 border-b border-agro-800/60">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <a id="top-phone" href="tel:+998951412920" class="font-medium text-white hover:text-emerald-300">+998 95 141 29 20</a>
+      <div class="flex items-center gap-2">
+        <button onclick="setLang('uz')" id="lang-uz" class="px-2 py-0.5 rounded bg-agro-700 text-white font-semibold">UZ</button>
+        <button onclick="setLang('ru')" id="lang-ru" class="px-2 py-0.5 rounded text-emerald-200 hover:bg-agro-800">RU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="bg-agro-900/95 backdrop-blur-md text-white sticky top-0 z-40 shadow-md border-b border-agro-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-10 h-10 shrink-0" viewBox="0 0 100 100" fill="none">
+          <rect width="100" height="100" rx="20" fill="#05220a"/>
+          <path d="M52 22 C45 34, 40 48, 38 66" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M44 39 C27 35, 17 43, 15 56 C27 59, 40 53, 45 43" fill="white"/>
+          <path d="M49 37 C64 24, 79 27, 85 38 C75 49, 60 51, 49 42" fill="white"/>
+          <path d="M25 76 Q50 67 75 76" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <div class="leading-tight">
+          <div class="text-lg font-bold font-serif">NamunAgro</div>
+          <div id="hero-sub-badge" class="text-[11px] text-emerald-200">Zaxmatkash dehqonlar bilan</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="admin-link" href="/admin" class="hidden bg-amber-500 text-stone-950 font-bold text-xs px-3 py-2 rounded-xl hover:bg-amber-400">🛠 Admin</a>
+        <button onclick="openCart()" class="relative flex items-center gap-1.5 bg-white text-agro-900 font-semibold text-sm px-3.5 py-2 rounded-xl shadow hover:bg-emerald-50">
+          <span>🛒</span>
+          <span class="hidden sm:inline" data-i18n="cart">Savat</span>
+          <span id="cart-count" class="bg-agro-900 text-white text-xs font-bold rounded-full min-w-[20px] h-5 px-1 flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="bg-gradient-to-br from-agro-950 via-agro-900 to-agro-800 text-white px-4 py-7">
+    <div class="max-w-6xl mx-auto">
+      <h1 id="hero-title" class="text-2xl sm:text-3xl font-bold font-serif leading-snug">NamunAgro — O‘g‘it, Dori va Texnika Ijarasi</h1>
+      <p id="hero-subtitle" class="text-emerald-100/90 text-sm sm:text-base mt-2 max-w-2xl">Zaxmatkash dehqonlar bilan! Sifatli agro-mahsulotlar va qulay texnika ijarasi.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button onclick="openModal('discount-modal')" id="discount-banner-btn" class="bg-amber-400 text-stone-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow hover:bg-amber-300">
+          🎁 2% Chegirma (1 martalik aksiya)
+        </button>
+        <button onclick="openModal('terms-modal')" class="bg-agro-800/80 border border-emerald-500/40 text-emerald-50 font-medium text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-agro-700">
+          🚜 <span data-i18n="rentalTerms">Ijara shartlari</span>
+        </button>
+        <button onclick="openModal('agro-modal')" class="bg-emerald-600 text-white font-medium text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-emerald-500">
+          👨‍🌾 <span data-i18n="askAgro">Agronomga savol</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Tabs -->
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+    <div id="view-catalog">
+      <!-- Search & Filter -->
+      <div class="flex flex-col sm:flex-row gap-3 mb-4">
+        <input id="search-input" oninput="renderProducts()" type="search" placeholder="Mahsulot yoki texnika qidirish..." class="flex-1 bg-white border border-stone-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-agro-600" />
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="setCat('all')" data-cat="all" class="cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-agro-900 text-white">Barchasi</button>
+          <button onclick="setCat('fertilizer')" data-cat="fertilizer" class="cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700">O‘g‘itlar</button>
+          <button onclick="setCat('pesticide')" data-cat="pesticide" class="cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700">Dorilar</button>
+          <button onclick="setCat('equipment_rent')" data-cat="equipment_rent" class="cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700">🚜 Ijara</button>
+        </div>
+      </div>
+
+      <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- My Orders View -->
+    <div id="view-orders" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold font-serif text-agro-950" data-i18n="myOrders">Buyurtmalarim</h2>
+        <button onclick="loadOrders()" class="text-xs font-semibold text-agro-700 underline">Yangilash</button>
+      </div>
+      <div id="orders-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Contact View -->
+    <div id="view-contact" class="hidden space-y-4">
+      <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <h2 class="text-xl font-bold font-serif text-agro-950" data-i18n="contactTitle">Aloqa va Manzil</h2>
+        <p class="text-sm text-stone-600">Har kuni 08:00 – 19:00</p>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <a id="c-phone" href="tel:+998951412920" class="flex-1 text-center bg-agro-900 text-white font-semibold py-3 rounded-xl">📞 +998 95 141 29 20</a>
+          <a id="c-maps" href="https://maps.app.goo.gl/fPx5DxJCTvbnS1w6A" target="_blank" class="flex-1 text-center bg-emerald-100 text-agro-900 font-semibold py-3 rounded-xl">📍 Google Maps</a>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <a id="c-tg" href="https://t.me/namuna_agro_N2" target="_blank" class="flex-1 text-center bg-sky-600 text-white font-semibold py-3 rounded-xl">📢 Telegram kanal</a>
+          <a id="c-ig" href="https://www.instagram.com/namuna_agro_n?lqvp=bXl3MGM2bTVheTl6" target="_blank" class="flex-1 text-center bg-pink-600 text-white font-semibold py-3 rounded-xl">📸 Instagram</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 z-40 px-2 py-2 flex justify-around shadow-lg">
+    <button onclick="switchTab('catalog')" id="tab-catalog" class="flex flex-col items-center text-xs font-semibold text-agro-900">
+      <span class="text-lg">🌿</span><span data-i18n="catalog">Katalog</span>
+    </button>
+    <button onclick="switchTab('orders')" id="tab-orders" class="flex flex-col items-center text-xs font-medium text-stone-500">
+      <span class="text-lg">🛒</span><span data-i18n="myOrders">Buyurtmalar</span>
+    </button>
+    <button onclick="openModal('discount-modal')" class="flex flex-col items-center text-xs font-semibold text-amber-600">
+      <span class="text-lg">🎁</span><span>2% Aksiya</span>
+    </button>
+    <button onclick="openModal('agro-modal')" class="flex flex-col items-center text-xs font-medium text-stone-500">
+      <span class="text-lg">👨‍🌾</span><span>Agronom</span>
+    </button>
+    <button onclick="switchTab('contact')" id="tab-contact" class="flex flex-col items-center text-xs font-medium text-stone-500">
+      <span class="text-lg">📞</span><span data-i18n="contactTitle">Aloqa</span>
+    </button>
+  </nav>
+
+  <!-- Cart Drawer -->
+  <div id="cart-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-bold font-serif text-agro-950" data-i18n="cart">Savat va Buyurtma</h3>
+        <button onclick="closeModal('cart-modal')" class="text-stone-500 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="cart-items" class="space-y-3 text-sm"></div>
+      <div id="cart-totals" class="bg-agro-50 border border-agro-100 rounded-2xl p-3.5 text-sm space-y-1"></div>
+
+      <div class="space-y-2.5">
+        <input id="ord-name" placeholder="Ismingiz" class="w-full border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        <input id="ord-phone" placeholder="Telefon (+998...)" class="w-full border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="ord-delivery" onchange="renderCart()" class="border border-stone-200 rounded-xl px-3 py-2.5 text-sm">
+            <option value="delivery">Yetkazib berish</option>
+            <option value="pickup">Olib ketish</option>
+          </select>
+          <select id="ord-payment" class="border border-stone-200 rounded-xl px-3 py-2.5 text-sm">
+            <option value="cash">Naqd pul</option>
+            <option value="card">Karta / Click / Payme</option>
+          </select>
+        </div>
+        <input id="ord-address" placeholder="Manzil (tuman, mahalla, mo‘ljal)" class="w-full border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm" />
+        <textarea id="ord-notes" rows="2" placeholder="Qo‘shimcha izoh (ixtiyoriy)" class="w-full border border-stone-200 rounded-xl px-3.5 py-2 text-sm"></textarea>
+        <button onclick="submitOrder()" id="checkout-btn" class="w-full bg-agro-900 hover:bg-agro-800 text-white font-bold py-3 rounded-xl shadow">
+          ✅ Buyurtmani rasmiylashtirish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2% Discount Modal -->
+  <div id="discount-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold font-serif text-agro-950">🎁 2% Chegirma (1 martalik aksiya)</h3>
+        <button onclick="closeModal('discount-modal')" class="text-2xl text-stone-400">&times;</button>
+      </div>
+      <p class="text-xs text-stone-600">Har bir mijoz uchun <b>1 martalik aksiya</b>! Ikkala obuna tasdiqlansa, faqat <b>sotuv + ijara</b> summasiga 2% chegirma beriladi (<b>garovga chegirma yo‘q</b>).</p>
+      <div id="sub-status" class="space-y-2 text-sm"></div>
+      <div class="flex gap-2">
+        <a id="d-tg-link" href="https://t.me/namuna_agro_N2" target="_blank" class="flex-1 text-center bg-sky-600 text-white text-xs font-bold py-2.5 rounded-xl">1. Telegram obuna</a>
+        <button onclick="refreshSubscription()" class="bg-stone-100 text-stone-800 text-xs font-bold px-3 rounded-xl">🔄 Tekshir</button>
+      </div>
+      <div class="space-y-2">
+        <a id="d-ig-link" href="https://www.instagram.com/namuna_agro_n?lqvp=bXl3MGM2bTVheTl6" target="_blank" class="block text-center bg-pink-600 text-white text-xs font-bold py-2.5 rounded-xl">2. Instagram sahifaga o‘tish</a>
+        <div class="flex gap-2">
+          <input id="ig-username" placeholder="@instagram_username" class="flex-1 border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <button onclick="saveInstagram()" class="bg-agro-900 text-white text-xs font-bold px-4 rounded-xl">Tasdiqlash</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rental Terms Modal -->
+  <div id="terms-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold font-serif text-agro-950" data-i18n="rentalTerms">Ijara shartlari</h3>
+        <button onclick="closeModal('terms-modal')" class="text-2xl text-stone-400">&times;</button>
+      </div>
+      <div id="terms-body" class="text-sm whitespace-pre-line text-stone-700 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- Agronomist Modal -->
+  <div id="agro-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold font-serif text-agro-950">👨‍🌾 Agronomga savol</h3>
+        <button onclick="closeModal('agro-modal')" class="text-2xl text-stone-400">&times;</button>
+      </div>
+      <p class="text-xs text-stone-500">Rasm yuborish uchun Telegram botdagi «👨‍🌾 Agronomga savol» tugmasidan ham foydalanishingiz mumkin.</p>
+      <input id="agro-name" placeholder="Ismingiz" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+      <input id="agro-phone" placeholder="Telefon raqamingiz" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+      <textarea id="agro-text" rows="4" placeholder="Ekin turi va muammo haqida yozing..." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"></textarea>
+      <button onclick="sendAgro()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl">Yuborish</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
+
+    const initData = tg?.initData || '';
+    const headers = () => ({ 'Content-Type': 'application/json', 'x-telegram-init-data': initData });
+    const fmt = (n) => `${Math.round(Number(n || 0)).toLocaleString('uz-UZ')} so‘m`;
+
+    let state = {
+      lang: 'uz',
+      cat: 'all',
+      products: [],
+      layout: {},
+      rentalTerms: { uz: '', ru: '' },
+      contacts: {},
+      user: null,
+      discountEligible: false,
+      discountUsed: false,
+      discountUsedOrderId: '',
+      cart: []
+    };
+
+    const toast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    };
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      if (id === 'discount-modal') refreshSubscription();
+      if (id === 'terms-modal') renderTerms();
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openCart() { renderCart(); openModal('cart-modal'); }
+
+    function setLang(l) {
+      state.lang = l;
+      document.getElementById('lang-uz').className = l === 'uz' ? 'px-2 py-0.5 rounded bg-agro-700 text-white font-semibold' : 'px-2 py-0.5 rounded text-emerald-200 hover:bg-agro-800';
+      document.getElementById('lang-ru').className = l === 'ru' ? 'px-2 py-0.5 rounded bg-agro-700 text-white font-semibold' : 'px-2 py-0.5 rounded text-emerald-200 hover:bg-agro-800';
+      renderHero();
+      renderProducts();
+      renderTerms();
+      renderCart();
+    }
+
+    function switchTab(name) {
+      ['catalog', 'orders', 'contact'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.className = t === name ? 'flex flex-col items-center text-xs font-semibold text-agro-900' : 'flex flex-col items-center text-xs font-medium text-stone-500';
+      });
+      if (name === 'orders') loadOrders();
+    }
+
+    function setCat(c) {
+      state.cat = c;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        const active = b.dataset.cat === c;
+        b.className = active
+          ? 'cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-agro-900 text-white'
+          : 'cat-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700';
+      });
+      renderProducts();
+    }
+
+    function renderHero() {
+      const isRu = state.lang === 'ru';
+      if (state.layout.heroTitle) {
+        document.getElementById('hero-title').textContent = isRu ? (state.layout.heroTitleRu || state.layout.heroTitle) : state.layout.heroTitle;
+      }
+      if (state.layout.heroSubtitle) {
+        document.getElementById('hero-subtitle').textContent = isRu ? (state.layout.heroSubtitleRu || state.layout.heroSubtitle) : state.layout.heroSubtitle;
+      }
+    }
+
+    function renderTerms() {
+      const raw = state.lang === 'ru' ? state.rentalTerms.ru : state.rentalTerms.uz;
+      document.getElementById('terms-body').textContent = (raw || '').replace(/\*/g, '');
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      const isRu = state.lang === 'ru';
+      const list = state.products.filter(p => {
+        if (state.cat !== 'all' && p.category !== state.cat) return false;
+        if (q && !(`${p.name} ${p.name_ru} ${p.id}`).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('product-grid').innerHTML = list.map(p => {
+        const title = isRu ? (p.name_ru || p.name) : p.name;
+        const desc = isRu ? (p.description_ru || p.description) : p.description;
+        const isRent = p.mode === 'rent';
+        return `
+          <div class="card-hover bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+            <div class="relative">
+              <img src="${p.image}" alt="${title}" class="w-full h-40 object-cover bg-stone-100" />
+              <span class="absolute top-2.5 left-2.5 text-[11px] font-bold px-2.5 py-1 rounded-full ${isRent ? 'bg-amber-400 text-stone-950' : 'bg-agro-900/90 text-white'}">
+                ${isRent ? '🚜 Ijara' : p.pack}
+              </span>
+            </div>
+            <div class="p-3.5 flex flex-col flex-1">
+              <h3 class="font-bold text-stone-900 text-sm">${title}</h3>
+              <p class="text-xs text-stone-500 mt-1 line-clamp-2 flex-1">${desc || ''}</p>
+              <div class="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-agro-900 text-sm">${fmt(p.price)}<span class="text-xs font-normal text-stone-500">/${p.unit}</span></div>
+                  ${isRent && p.deposit ? `<div class="text-[11px] text-amber-700 font-medium">Garov: ${fmt(p.deposit)}</div>` : ''}
+                </div>
+                <button onclick="addToCart('${p.id}')" class="bg-agro-900 hover:bg-agro-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ Qo‘shish</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="col-span-full text-center py-10 text-stone-400">Mahsulot topilmadi</div>';
+    }
+
+    function addToCart(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      const found = state.cart.find(x => x.id === id);
+      if (found) found.qty += 1;
+      else state.cart.push({
+        ...p,
+        qty: 1,
+        days: p.mode === 'rent' ? 1 : 0,
+        startDate: new Date().toISOString().slice(0, 10)
+      });
+      updateCartBadge();
+      toast(`Qo‘shildi: ${p.name}`);
+    }
+
+    function changeQty(id, delta) {
+      const idx = state.cart.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function changeRent(id, field, val) {
+      const item = state.cart.find(x => x.id === id);
+      if (!item) return;
+      if (field === 'days') item.days = Math.max(1, Number(val || 1));
+      if (field === 'startDate') item.startDate = val;
+      renderCart();
+    }
+
+    function updateCartBadge() {
+      const total = state.cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById('cart-count').textContent = total;
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items');
+      const totalsBox = document.getElementById('cart-totals');
+      if (!state.cart.length) {
+        container.innerHTML = '<div class="text-center py-6 text-stone-400">Savatcha bo‘sh</div>';
+        totalsBox.innerHTML = '';
+        return;
+      }
+      const saleItems = state.cart.filter(i => i.mode !== 'rent');
+      const rentalItems = state.cart.filter(i => i.mode === 'rent');
+
+      let html = '';
+      if (saleItems.length) {
+        html += `<div class="text-xs font-bold text-agro-900 uppercase">🌿 Sotuv (o‘g‘it / dori)</div>`;
+        html += saleItems.map(i => `
+          <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5">
+            <div class="min-w-0">
+              <div class="font-semibold text-xs truncate">${i.name}</div>
+              <div class="text-[11px] text-stone-500">${fmt(i.price)} × ${i.qty} = <b>${fmt(i.price * i.qty)}</b></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeQty('${i.id}',-1)" class="w-7 h-7 rounded-lg bg-white border font-bold">−</button>
+              <span class="w-5 text-center font-bold text-xs">${i.qty}</span>
+              <button onclick="changeQty('${i.id}',1)" class="w-7 h-7 rounded-lg bg-agro-900 text-white font-bold">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (rentalItems.length) {
+        html += `<div class="text-xs font-bold text-amber-800 uppercase pt-2">🚜 Ijara (texnika)</div>`;
+        html += rentalItems.map(i => `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-semibold text-xs">${i.name}</div>
+              <div class="flex items-center gap-1">
+                <button onclick="changeQty('${i.id}',-1)" class="w-6 h-6 rounded bg-white border font-bold text-xs">−</button>
+                <span class="w-4 text-center font-bold text-xs">${i.qty}</span>
+                <button onclick="changeQty('${i.id}',1)" class="w-6 h-6 rounded bg-amber-600 text-white font-bold text-xs">+</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label>Boshlanish sanasi
+                <input type="date" value="${i.startDate}" onchange="changeRent('${i.id}','startDate',this.value)" class="w-full mt-0.5 border rounded-lg px-2 py-1 bg-white" />
+              </label>
+              <label>Kunlar soni
+                <input type="number" min="1" value="${i.days}" onchange="changeRent('${i.id}','days',this.value)" class="w-full mt-0.5 border rounded-lg px-2 py-1 bg-white" />
+              </label>
+            </div>
+            <div class="text-[11px] text-amber-900">
+              ${fmt(i.price)} × ${i.days} kun × ${i.qty} = <b>${fmt(i.price * i.days * i.qty)}</b> • Garov: <b>${fmt((i.deposit || 0) * i.qty)}</b>
+            </div>
+          </div>
+        `).join('');
+      }
+      container.innerHTML = html;
+
+      const saleTotal = saleItems.reduce((s, i) => s + i.price * i.qty, 0);
+      const rentalTotal = rentalItems.reduce((s, i) => s + i.price * i.days * i.qty, 0);
+      const depositTotal = rentalItems.reduce((s, i) => s + (i.deposit || 0) * i.qty, 0);
+      const discount = state.discountEligible ? Math.round((saleTotal + rentalTotal) * 0.02) : 0;
+      const grand = saleTotal + rentalTotal - discount;
+
+      totalsBox.innerHTML = `
+        <div class="flex justify-between"><span>Sotuv jami:</span><b>${fmt(saleTotal)}</b></div>
+        <div class="flex justify-between"><span>Ijara jami:</span><b>${fmt(rentalTotal)}</b></div>
+        ${
+          state.discountUsed
+            ? `<div class="text-[11px] text-stone-500">ℹ️ 1 martalik 2% chegirma ishlatilgan${state.discountUsedOrderId ? ` (#${state.discountUsedOrderId})` : ''}</div>`
+            : discount
+              ? `<div class="flex justify-between text-emerald-700"><span>🎁 2% Chegirma (1 martalik, garovsiz):</span><b>−${fmt(discount)}</b></div>`
+              : `<button type="button" onclick="openModal('discount-modal')" class="w-full mt-1 bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs py-2 rounded-xl transition">🎁 2% Chegirma olish (1 martalik aksiya)</button>`
+        }
+        <div class="flex justify-between text-base border-t border-agro-200 pt-1.5 mt-1"><span>To‘lov:</span><b class="text-agro-900">${fmt(grand)}</b></div>
+        ${depositTotal ? `<div class="flex justify-between text-amber-800 text-xs"><span>🔒 Qaytariladigan garov (chegirmasiz):</span><b>${fmt(depositTotal)}</b></div>` : ''}
+      `;
+    }
+
+    async function submitOrder() {
+      if (!state.cart.length) return toast('Savatcha bo‘sh');
+      const phone = document.getElementById('ord-phone').value.trim();
+      const address = document.getElementById('ord-address').value.trim();
+      const deliveryType = document.getElementById('ord-delivery').value;
+      if (!phone) return toast('Telefon raqamingizni kiriting!');
+      if (!address && deliveryType !== 'pickup') return toast('Manzilni kiriting!');
+
+      const payload = {
+        customerName: document.getElementById('ord-name').value.trim() || state.user?.firstName || 'Mijoz',
+        phone,
+        address,
+        deliveryType,
+        paymentType: document.getElementById('ord-payment').value,
+        notes: document.getElementById('ord-notes').value.trim(),
+        saleItems: state.cart.filter(i => i.mode !== 'rent').map(i => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })),
+        rentalItems: state.cart.filter(i => i.mode === 'rent').map(i => ({ id: i.id, name: i.name, qty: i.qty, days: i.days, startDate: i.startDate, price: i.price, deposit: i.deposit || 0 }))
+      };
+
+      const btn = document.getElementById('checkout-btn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/orders', { method: 'POST', headers: headers(), body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || 'Xatolik yuz berdi');
+          return;
+        }
+        state.cart = [];
+        if (data.discountAmount > 0) {
+          state.discountEligible = false;
+          state.discountUsed = true;
+          state.discountUsedOrderId = data.id;
+        }
+        updateCartBadge();
+        closeModal('cart-modal');
+        toast(`✅ Buyurtma #${data.id} qabul qilindi!`);
+        switchTab('orders');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadOrders() {
+      const box = document.getElementById('orders-list');
+      if (!initData) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-4 text-sm text-stone-500">Buyurtmalarni ko‘rish uchun Telegram bot orqali Mini App’ni oching.</div>';
+        return;
+      }
+      const res = await fetch('/api/orders/me', { headers: headers() });
+      if (!res.ok) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-4 text-sm text-stone-500">Yuklab bo‘lmadi</div>';
+        return;
+      }
+      const orders = await res.json();
+      if (!orders.length) {
+        box.innerHTML = '<div class="bg-white rounded-2xl p-4 text-sm text-stone-500">Sizda hali buyurtmalar yo‘q.</div>';
+        return;
+      }
+      box.innerHTML = orders.map(o => `
+        <div class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm space-y-1.5 text-sm">
+          <div class="flex justify-between items-center">
+            <b class="text-agro-950">#${o.id}</b>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-agro-900">${o.status}</span>
+          </div>
+          <div class="text-xs text-stone-500">Sotuv: ${fmt(o.saleTotal)} | Ijara: ${fmt(o.rentalTotal)}</div>
+          ${o.discountAmount ? `<div class="text-xs text-emerald-700">🎁 2% chegirma: −${fmt(o.discountAmount)}</div>` : ''}
+          <div class="font-bold text-agro-900">Jami: ${fmt(o.grandTotal)} ${o.depositTotal ? `<span class="text-xs text-amber-700 font-normal">(Garov: ${fmt(o.depositTotal)})</span>` : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    async function refreshSubscription() {
+      const box = document.getElementById('sub-status');
+      const res = await fetch('/api/subscription-status', { headers: headers() });
+      const d = await res.json();
+      state.discountEligible = Boolean(d.discountEligible);
+      state.discountUsed = Boolean(d.discountUsed);
+      state.discountUsedOrderId = d.discountUsedOrderId || '';
+
+      let statusText = 'Ikkala shartni bajaring (1 martalik aksiya)';
+      let statusClass = 'text-amber-700';
+      if (state.discountUsed) {
+        statusText = `ℹ️ Siz 1 martalik 2% chegirmadan foydalangansiz${state.discountUsedOrderId ? ' (#' + state.discountUsedOrderId + ')' : ''}`;
+        statusClass = 'text-stone-600';
+      } else if (state.discountEligible) {
+        statusText = '🎉 2% chegirma FAOL! Keyingi buyurtmangizda 1 marta qo‘llaniladi.';
+        statusClass = 'text-emerald-700';
+      }
+
+      box.innerHTML = `
+        <div class="p-3 rounded-xl bg-stone-50 border space-y-1">
+          <div>${d.tgSubscribed ? '✅' : '❌'} Telegram kanal obunasi</div>
+          <div>${d.instagramVerified ? '✅' : '❌'} Instagram: ${d.instagramUsername ? '@' + d.instagramUsername : 'kiritilmagan'}</div>
+          <div class="font-bold pt-1 ${statusClass}">${statusText}</div>
+          ${d.needsBotAdmin ? `<div class="text-[11px] text-amber-700 pt-1">⚠️ Bot hali kanalda admin emas — @namunaagrobot kanalga admin qilingach obuna avtomatik tan olinadi.</div>` : ''}
+        </div>
+      `;
+      if (d.instagramUsername) document.getElementById('ig-username').value = '@' + d.instagramUsername;
+      renderCart();
+    }
+
+    async function saveInstagram() {
+      const val = document.getElementById('ig-username').value.trim();
+      if (!val) return toast('Instagram username kiriting');
+      const res = await fetch('/api/subscription/instagram', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ instagramUsername: val })
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Telegram orqali kiring');
+      toast('Instagram tasdiqlandi!');
+      refreshSubscription();
+    }
+
+    async function sendAgro() {
+      const text = document.getElementById('agro-text').value.trim();
+      if (!text) return toast('Savol matnini yozing');
+      const res = await fetch('/api/consultations', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          customerName: document.getElementById('agro-name').value.trim(),
+          phone: document.getElementById('agro-phone').value.trim(),
+          text
+        })
+      });
+      if (!res.ok) return toast('Yuborib bo‘lmadi');
+      document.getElementById('agro-text').value = '';
+      closeModal('agro-modal');
+      toast('✅ Savolingiz agronomga yuborildi!');
+    }
+
+    async function init() {
+      const res = await fetch('/api/bootstrap', { headers: headers() });
+      const data = await res.json();
+      state.products = data.products || [];
+      state.layout = data.layout || {};
+      state.rentalTerms = data.rentalTerms || { uz: '', ru: '' };
+      state.contacts = data.contacts || {};
+      state.user = data.user || null;
+      state.discountEligible = Boolean(data.user?.discountEligible);
+      state.discountUsed = Boolean(data.user?.discountUsed);
+      state.discountUsedOrderId = data.user?.discountUsedOrderId || '';
+
+      // Show Admin link ONLY to verified admins
+      if (data.isAdmin) {
+        document.getElementById('admin-link').classList.remove('hidden');
+      }
+
+      if (state.contacts.phone) {
+        document.getElementById('top-phone').textContent = state.contacts.phone;
+        document.getElementById('top-phone').href = 'tel:' + state.contacts.phone.replace(/\s/g, '');
+        document.getElementById('c-phone').textContent = '📞 ' + state.contacts.phone;
+        document.getElementById('c-phone').href = 'tel:' + state.contacts.phone.replace(/\s/g, '');
+      }
+      if (state.contacts.googleMapsUrl) document.getElementById('c-maps').href = state.contacts.googleMapsUrl;
+      if (state.contacts.telegramChannelUrl) {
+        document.getElementById('c-tg').href = state.contacts.telegramChannelUrl;
+        document.getElementById('d-tg-link').href = state.contacts.telegramChannelUrl;
+      }
+      if (state.contacts.instagramUrl) {
+        document.getElementById('c-ig').href = state.contacts.instagramUrl;
+        document.getElementById('d-ig-link').href = state.contacts.instagramUrl;
+      }
+
+      if (state.user) {
+        if (state.user.lang === 'ru') state.lang = 'ru';
+        if (state.user.firstName) {
+          document.getElementById('ord-name').value = state.user.firstName;
+          document.getElementById('agro-name').value = state.user.firstName;
+        }
+        if (state.user.phone) {
+          document.getElementById('ord-phone').value = state.user.phone;
+          document.getElementById('agro-phone').value = state.user.phone;
+        }
+        if (state.user.address) document.getElementById('ord-address').value = state.user.address;
+      } else if (tg?.initDataUnsafe?.user?.first_name) {
+        document.getElementById('ord-name').value = tg.initDataUnsafe.user.first_name;
+      }
+
+      setLang(state.lang);
+    }
+
+    init();
+  </script>
+</body>
+</html>

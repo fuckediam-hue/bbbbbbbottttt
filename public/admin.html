@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NamunAgro — Admin Panel</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <div id="denied" class="hidden min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-sm w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
+      <div class="text-4xl">⛔</div>
+      <h1 class="text-lg font-bold">Faqat adminlar uchun</h1>
+      <p class="text-sm text-slate-400">Ushbu admin panelni faqat NamunAgro Admin Telegram boti orqali tasdiqlangan adminlar ochishi mumkin.</p>
+      <a href="/" class="inline-block bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Do‘konga qaytish</a>
+    </div>
+  </div>
+
+  <div id="app" class="hidden max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold text-emerald-400">🛠 NamunAgro Admin Panel</h1>
+        <p class="text-xs text-slate-400">Yagona boshqaruv markazi — Buyurtmalar, Katalog, Ijara, Agronom va Sozlamalar</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="loadState()" class="bg-slate-800 hover:bg-slate-700 text-xs font-semibold px-3 py-2 rounded-xl">🔄 Yangilash</button>
+        <a href="/" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-xl">🌿 Do‘kon</a>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div id="stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+    <!-- Tabs -->
+    <div class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="tab('orders')" data-t="orders" class="t-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shrink-0">📦 Buyurtmalar</button>
+      <button onclick="tab('products')" data-t="products" class="t-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 shrink-0">🌿 Katalog & Ijara</button>
+      <button onclick="tab('agro')" data-t="agro" class="t-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 shrink-0">👨‍🌾 Agronom</button>
+      <button onclick="tab('settings')" data-t="settings" class="t-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 shrink-0">📝 Sozlamalar</button>
+    </div>
+
+    <!-- Orders -->
+    <section id="sec-orders" class="space-y-3"></section>
+
+    <!-- Products -->
+    <section id="sec-products" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-sm text-emerald-300">Yangi mahsulot / texnika qo‘shish</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-sm">
+          <input id="p-name" placeholder="Nomi (UZ)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <input id="p-name-ru" placeholder="Nomi (RU)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <select id="p-cat" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2">
+            <option value="fertilizer">O‘g‘it (fertilizer)</option>
+            <option value="pesticide">Dori (pesticide)</option>
+            <option value="equipment_rent">Texnika ijarasi (rent)</option>
+          </select>
+          <input id="p-pack" placeholder="Qadoq (25 kg / kunlik)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <input id="p-price" type="number" placeholder="Narx (so‘m)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <input id="p-deposit" type="number" placeholder="Garov (faqat ijara)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <input id="p-stock" type="number" placeholder="Qoldiq soni" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2" />
+          <input id="p-img" placeholder="Rasm URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 sm:col-span-2" />
+        </div>
+        <button onclick="addProduct()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl">+ Qo‘shish</button>
+      </div>
+      <div id="products-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- Agronom -->
+    <section id="sec-agro" class="hidden space-y-3"></section>
+
+    <!-- Settings -->
+    <section id="sec-settings" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-sm text-emerald-300">Ijara shartlari (UZ / RU)</h3>
+        <label class="block text-xs text-slate-400">O‘zbekcha</label>
+        <textarea id="terms-uz" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
+        <label class="block text-xs text-slate-400">Русский</label>
+        <textarea id="terms-ru" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
+        <button onclick="saveTerms()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">💾 Shartlarni saqlash</button>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-sm text-emerald-300">Asosiy sahifa (Layout)</h3>
+        <input id="l-title-uz" placeholder="Hero sarlavha (UZ)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="l-title-ru" placeholder="Hero sarlavha (RU)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="l-sub-uz" placeholder="Taglavha (UZ)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <input id="l-sub-ru" placeholder="Taglavha (RU)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        <button onclick="saveLayout()" class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">💾 Layoutni saqlash</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
+
+    const initData = tg?.initData || '';
+    const hdr = () => ({ 'Content-Type': 'application/json', 'x-telegram-init-data': initData });
+    const fmt = (n) => `${Math.round(Number(n || 0)).toLocaleString('uz-UZ')} so‘m`;
+    const STATUSES = ['Yangi', 'Tasdiqlandi', 'Yetkazilmoqda', 'Yakunlandi', 'Bekor qilindi'];
+
+    function tab(name) {
+      ['orders', 'products', 'agro', 'settings'].forEach(t => {
+        document.getElementById(`sec-${t}`).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.t-btn').forEach(b => {
+        b.className = b.dataset.t === name
+          ? 't-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shrink-0'
+          : 't-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-800 text-slate-300 shrink-0';
+      });
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/admin/state', { headers: hdr() });
+      if (!res.ok) {
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('denied').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('denied').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      const db = await res.json();
+      const s = db.stats || {};
+
+      document.getElementById('stats-grid').innerHTML = [
+        ['📦 Buyurtmalar', `${s.totalOrders || 0} (yangi: ${s.newOrders || 0})`],
+        ['🌿 Sotuv tushumi', fmt(s.saleRevenue)],
+        ['🚜 Ijara tushumi', fmt(s.rentalRevenue)],
+        ['🔒 Garovlar', fmt(s.depositTotal)]
+      ].map(([k, v]) => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+          <div class="text-xs text-slate-400">${k}</div>
+          <div class="text-base font-bold text-white mt-1">${v}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('sec-orders').innerHTML = (db.orders || []).map(o => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-sm">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <b class="text-emerald-400">#${o.id}</b> — <b>${o.customerName}</b> (${o.phone || '—'})
+              <div class="text-xs text-slate-400">📍 ${o.address || '—'} • ${o.deliveryType} • ${o.paymentType}</div>
+            </div>
+            <select onchange="setOrderStatus('${o.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold">
+              ${STATUSES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          ${o.saleItems?.length ? `<div class="text-xs text-slate-300">🌿 Sotuv: ${o.saleItems.map(i => `${i.name} × ${i.qty}`).join(', ')} (${fmt(o.saleTotal)})</div>` : ''}
+          ${o.rentalItems?.length ? `<div class="text-xs text-amber-300">🚜 Ijara: ${o.rentalItems.map(i => `${i.name} (${i.days} kun, ${i.startDate || '-'})`).join(', ')} (${fmt(o.rentalTotal)} | Garov: ${fmt(o.depositTotal)})</div>` : ''}
+          <div class="flex justify-between text-xs pt-1 border-t border-slate-800">
+            <span>${o.discountAmount ? `🎁 2% chegirma: −${fmt(o.discountAmount)}` : ''}</span>
+            <b class="text-white">Jami: ${fmt(o.grandTotal)}</b>
+          </div>
+        </div>
+      `).join('') || '<div class="text-slate-500 text-sm">Hozircha buyurtmalar yo‘q.</div>';
+
+      document.getElementById('products-list').innerHTML = (db.products || []).map(p => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <b class="text-sm text-white">${p.name}</b>
+              <div class="text-slate-400">${p.id} • ${p.category} • ${p.mode}</div>
+            </div>
+            <button onclick="delProduct('${p.id}')" class="text-rose-400 hover:underline">O‘chirish</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label>Narx<input id="pr-${p.id}" type="number" value="${p.price}" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1" /></label>
+            <label>Garov<input id="dp-${p.id}" type="number" value="${p.deposit || 0}" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1" /></label>
+            <label>Qoldiq<input id="st-${p.id}" type="number" value="${p.stock || 0}" class="w-full mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1" /></label>
+          </div>
+          <button onclick="saveProduct('${p.id}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3 py-1.5 rounded-lg">Saqlash</button>
+        </div>
+      `).join('');
+
+      document.getElementById('sec-agro').innerHTML = (db.consultations || []).map(c => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-sm">
+          <div class="flex justify-between"><b>#${c.id} — ${c.customerName} (${c.phone || '—'})</b><span class="text-xs text-emerald-400">${c.status}</span></div>
+          <div class="text-slate-200">${c.text}</div>
+          ${c.adminReply ? `<div class="text-xs text-emerald-300 bg-slate-950 p-2 rounded-lg">Javob: ${c.adminReply}</div>` : ''}
+          <div class="flex gap-2">
+            <input id="ar-${c.id}" placeholder="Javob yozing..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs" />
+            <button onclick="replyAgro('${c.id}')" class="bg-emerald-600 text-white text-xs font-bold px-3 rounded-xl">Yuborish</button>
+          </div>
+        </div>
+      `).join('') || '<div class="text-slate-500 text-sm">Savollar yo‘q.</div>';
+
+      document.getElementById('terms-uz').value = db.rentalTerms?.uz || '';
+      document.getElementById('terms-ru').value = db.rentalTerms?.ru || '';
+      document.getElementById('l-title-uz').value = db.layout?.heroTitle || '';
+      document.getElementById('l-title-ru').value = db.layout?.heroTitleRu || '';
+      document.getElementById('l-sub-uz').value = db.layout?.heroSubtitle || '';
+      document.getElementById('l-sub-ru').value = db.layout?.heroSubtitleRu || '';
+    }
+
+    async function setOrderStatus(id, status) {
+      await fetch(`/api/admin/orders/${id}/status`, { method: 'PATCH', headers: hdr(), body: JSON.stringify({ status }) });
+      loadState();
+    }
+
+    async function addProduct() {
+      const cat = document.getElementById('p-cat').value;
+      await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: hdr(),
+        body: JSON.stringify({
+          name: document.getElementById('p-name').value,
+          name_ru: document.getElementById('p-name-ru').value,
+          category: cat,
+          mode: cat === 'equipment_rent' ? 'rent' : 'sale',
+          pack: document.getElementById('p-pack').value || (cat === 'equipment_rent' ? 'kunlik' : '1 dona'),
+          price: Number(document.getElementById('p-price').value || 0),
+          deposit: Number(document.getElementById('p-deposit').value || 0),
+          stock: Number(document.getElementById('p-stock').value || 0),
+          image: document.getElementById('p-img').value || undefined
+        })
+      });
+      loadState();
+    }
+
+    async function saveProduct(id) {
+      await fetch(`/api/admin/products/${id}`, {
+        method: 'PUT',
+        headers: hdr(),
+        body: JSON.stringify({
+          price: Number(document.getElementById(`pr-${id}`).value || 0),
+          deposit: Number(document.getElementById(`dp-${id}`).value || 0),
+          stock: Number(document.getElementById(`st-${id}`).value || 0)
+        })
+      });
+      loadState();
+    }
+
+    async function delProduct(id) {
+      if (!confirm('O‘chirishni tasdiqlaysizmi?')) return;
+      await fetch(`/api/admin/products/${id}`, { method: 'DELETE', headers: hdr() });
+      loadState();
+    }
+
+    async function replyAgro(id) {
+      const reply = document.getElementById(`ar-${id}`).value.trim();
+      if (!reply) return;
+      await fetch(`/api/admin/consultations/${id}/reply`, { method: 'POST', headers: hdr(), body: JSON.stringify({ reply }) });
+      loadState();
+    }
+
+    async function saveTerms() {
+      await fetch('/api/settings/rental-terms', {
+        method: 'PUT',
+        headers: hdr(),
+        body: JSON.stringify({
+          uz: document.getElementById('terms-uz').value,
+          ru: document.getElementById('terms-ru').value
+        })
+      });
+      alert('Ijara shartlari saqlandi!');
+    }
+
+    async function saveLayout() {
+      await fetch('/api/layout', {
+        method: 'PUT',
+        headers: hdr(),
+        body: JSON.stringify({
+          heroTitle: document.getElementById('l-title-uz').value,
+          heroTitleRu: document.getElementById('l-title-ru').value,
+          heroSubtitle: document.getElementById('l-sub-uz').value,
+          heroSubtitleRu: document.getElementById('l-sub-ru').value
+        })
+      });
+      alert('Layout saqlandi!');
+    }
+
+    loadState();
+  </script>
+</body>
+</html>

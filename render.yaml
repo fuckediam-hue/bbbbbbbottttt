@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: namunagro
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: PORT
+        value: 3000
+      - key: DB_PATH
+        value: ./data/namunagro.sqlite
+      - key: TELEGRAM_CHANNEL
+        value: "@namuna_agro_N2"
+      - key: TELEGRAM_CHANNEL_URL
+        value: https://t.me/namuna_agro_N2
+      - key: INSTAGRAM_URL
+        value: https://www.instagram.com/namuna_agro_n?lqvp=bXl3MGM2bTVheTl6
+      - key: PHONE
+        value: "+998 95 141 29 20"
+      - key: GOOGLE_MAPS_URL
+        value: https://maps.app.goo.gl/fPx5DxJCTvbnS1w6A
