@@ -14,8 +14,16 @@ export function loadConfig() {
   const adminUserIds = parseAdminIds(process.env.ADMIN_USER_IDS);
   const railwayDomain = String(process.env.RAILWAY_PUBLIC_DOMAIN || '').trim();
   const renderUrl = String(process.env.RENDER_EXTERNAL_URL || '').trim();
+  const vercelProdUrl = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
+  const vercelUrl = String(process.env.VERCEL_URL || '').trim();
+  const rawVercelUrl = vercelProdUrl
+    ? `https://${vercelProdUrl}`
+    : vercelUrl
+      ? `https://${vercelUrl}`
+      : '';
   const rawAppUrl = String(
     renderUrl ||
+      rawVercelUrl ||
       process.env.APP_URL ||
       (railwayDomain ? `https://${railwayDomain}` : '') ||
       ''
@@ -26,6 +34,10 @@ export function loadConfig() {
   const isLocalUrl = (url) =>
     !url || /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(url);
 
+  const defaultDbPath = process.env.VERCEL
+    ? '/tmp/namunagro.sqlite'
+    : './data/namunagro.sqlite';
+
   return {
     clientBotToken,
     adminBotToken,
@@ -35,7 +47,7 @@ export function loadConfig() {
     port: Number(process.env.PORT || 3000),
     appUrl: rawAppUrl,
     hasPublicAppUrl: Boolean(rawAppUrl && rawAppUrl.startsWith('https://') && !isLocalUrl(rawAppUrl)),
-    dbPath: process.env.DB_PATH || './data/namunagro.sqlite',
+    dbPath: process.env.DB_PATH || defaultDbPath,
     telegramChannel: process.env.TELEGRAM_CHANNEL || '@namuna_agro_N2',
     telegramChannelUrl: process.env.TELEGRAM_CHANNEL_URL || 'https://t.me/namuna_agro_N2',
     instagramUrl:

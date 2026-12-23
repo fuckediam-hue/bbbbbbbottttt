@@ -1,0 +1,65 @@
+import { loadConfig } from './config.js';
+import { NamunAgroRepository } from './db/repository.js';
+import { createClientBot } from './bots/clientBot.js';
+import { createAdminBot } from './bots/adminBot.js';
+import { createServer } from './server.js';
+
+const config = loadConfig();
+const repo = new NamunAgroRepository(config.dbPath);
+
+let clientBot = null;
+let adminBot = null;
+
+if (config.clientBotToken) {
+  clientBot = createClientBot({
+    config,
+    repo,
+    getAdminBot: () => adminBot
+  });
+} else {
+  console.warn('CLIENT_BOT_TOKEN is not set — Client bot disabled.');
+}
+
+if (config.adminBotToken) {
+  adminBot = createAdminBot({
+    config,
+    repo,
+    getClientBot: () => clientBot
+  });
+} else {
+  console.warn('ADMIN_BOT_TOKEN is not set — Admin bot disabled.');
+}
+
+const app = createServer({
+  config,
+  repo,
+  getClientBot: () => clientBot,
+  getAdminBot: () => adminBot
+});
+
+if (clientBot) {
+  app.post('/api/telegram/client-webhook', async (req, res) => {
+    try {
+      await clientBot.handleUpdate(req.body, res);
+      if (!res.headersSent) res.status(200).json({ ok: true });
+    } catch (err) {
+      console.error('Client webhook error:', err?.message || err);
+      if (!res.headersSent) res.status(500).json({ ok: false });
+    }
+  });
+}
+
+if (adminBot) {
+  app.post('/api/telegram/admin-webhook', async (req, res) => {
+    try {
+      await adminBot.handleUpdate(req.body, res);
+      if (!res.headersSent) res.status(200).json({ ok: true });
+    } catch (err) {
+      console.error('Admin webhook error:', err?.message || err);
+      if (!res.headersSent) res.status(500).json({ ok: false });
+    }
+  });
+}
+
+export { app, config, repo, clientBot, adminBot };
+export default app;
